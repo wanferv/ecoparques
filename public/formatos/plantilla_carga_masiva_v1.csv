@@ -1,0 +1,22 @@
+nombre_completo;tipo_documento;numero_documento;fecha_nacimiento;genero;telefono;correo_electronico;Pais;ciudad;ocupacion
+pepeito arbelaez;1 - Cédula de Ciudadanía  ;23432452;30/10/2000;Masculino;435325;;9-Colombia;886-CALI;1- Estudiante
+Persona Ejemplo 1;2 - Pasaporte;538977907;1976-11-15;3- Otro;3006646752;persona1@example.com;33-Uruguay;887-ALCALA;2- Trabajador Independiente
+Persona Ejemplo 2;2 - Pasaporte;713068246;2000-07-06;1- Femenino;3003469967;persona2@example.com;21-Jamaica;107-SOPETRAN;1- Estudiante
+Persona Ejemplo 3;4 - Cédula de Extranjería  ;114133573;1992-09-22;3- Otro;3007792803;persona3@example.com;22-México;201-BOAVITA;2- Trabajador Independiente
+Persona Ejemplo 4;4 - Cédula de Extranjería  ;271651945;2003-07-17;2- Masculino;3003118301;persona4@example.com;68-Polonia;482-MACHETA;3-Empleado
+Persona Ejemplo 5;1 - Cédula de Ciudadanía  ;310916779;2002-08-10;3- Otro;3005635016;persona5@example.com;1-Argentina;231-GUACAMAYAS;4-Otro
+Persona Ejemplo 6;3 - Tarjeta de Identidad  ;835101278;2003-05-19;3- Otro;3005650365;persona6@example.com;17-Guatemala;43-DON MATIAS;4-Otro
+Persona Ejemplo 7;3 - Tarjeta de Identidad  ;959859183;1977-07-15;1- Femenino;3006332434;persona7@example.com;17-Guatemala;178-SAN JACINTO;4-Otro
+Persona Ejemplo 8;3 - Tarjeta de Identidad  ;852505824;1972-11-05;3- Otro;3004657905;persona8@example.com;35-Alemania;649-EL CHARCO;5- Ama de Casa
+Persona Ejemplo 9;4 - Cédula de Extranjería  ;764394405;1977-06-16;2- Masculino;3004288087;persona9@example.com;29-San Vicente y las Granadinas;1002-SAN MARTIN DE LOS LLANOS;2- Trabajador Independiente
+Persona Ejemplo 10;2 - Pasaporte;783097570;2002-01-19;3- Otro;3008386081;persona10@example.com;49-Finlandia;978-PANA PANA (CAMPO ALEGRE);2- Trabajador Independiente
+Persona Ejemplo 11;4 - Cédula de Extranjería  ;744245371;2004-07-13;2- Masculino;3002752387;persona11@example.com;68-Polonia;741-GENOVA;2- Trabajador Independiente
+Persona Ejemplo 12;2 - Pasaporte;664846855;1982-12-20;3- Otro;3003491859;persona12@example.com;79-Vaticano;590-NATAGA;2- Trabajador Independiente
+Persona Ejemplo 13;1 - Cédula de Ciudadanía  ;647964645;1973-01-03;1- Femenino;3005522901;persona13@example.com;34-Venezuela;576-ALGECIRAS;3-Empleado
+Persona Ejemplo 14;1 - Cédula de Ciudadanía  ;679317312;1979-10-10;1- Femenino;3005227070;persona14@example.com;31-Surinam;185-SANTA ROSA DEL SUR;5- Ama de Casa
+Persona Ejemplo 15;2 - Pasaporte;222373399;1995-06-21;1- Femenino;3001944624;persona15@example.com;2-Bahamas;297-TENZA;4-Otro
+Persona Ejemplo 16;4 - Cédula de Extranjería  ;152381348;1992-10-08;1- Femenino;3006789618;persona16@example.com;59-Liechtenstein;347-CALOTO;4-Otro
+Persona Ejemplo 17;1 - Cédula de Ciudadanía  ;301614196;1983-07-21;1- Femenino;3001728243;persona17@example.com;55-Islandia;482-MACHETA;3-Empleado
+Persona Ejemplo 18;2 - Pasaporte;595381509;1999-01-26;1- Femenino;3009063049;persona18@example.com;46-Eslovenia;623-PUEBLOVIEJO;5- Ama de Casa
+Persona Ejemplo 19;2 - Pasaporte;229977222;2003-11-24;1- Femenino;3001882075;persona19@example.com;57-Kosovo;483-MADRID;5- Ama de Casa
+Persona Ejemplo 20;1 - Cédula de Ciudadanía  ;343066564;1991-06-24;1- Femenino;3008075437;persona20@example.com;52-Grecia;754-CAPITANEJO;4-Otro

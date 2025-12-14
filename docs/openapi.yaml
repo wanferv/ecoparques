@@ -1,0 +1,640 @@
+openapi: 3.0.3
+info:
+  title: Ecoparques API
+  version: '1.0.0'
+  description: |
+    Especificación OpenAPI mínima de los endpoints detectados en el proyecto Ecoparques.
+    Incluye reservas, ecoparques, reportes, exportes, tickets, catálogos, disponibilidad y personas.
+servers:
+  - url: http://localhost
+    description: Servidor local
+
+paths:
+  /api/v1/reportes/ocupacion-actual:
+    get:
+      summary: Ocupación actual por ecoparque
+      tags: [Reportes]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de ocupaciones por ecoparque
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OccupancyItem'
+
+  /api/v1/reportes/comparativo-ecoparques:
+    get:
+      summary: Comparativo de reservas por ecoparque (por año)
+      tags: [Reportes]
+      parameters:
+        - in: query
+          name: anio
+          schema:
+            type: integer
+          description: Año de comparación (ej. 2025)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Datos para gráficas y tabla de comparativo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparativoResponse'
+
+  /api/v1/reportes/comparativo-ecoparques/excel:
+    get:
+      summary: Exportar comparativo a Excel
+      tags: [Reportes, Export]
+      parameters:
+        - in: query
+          name: anio
+          schema:
+            type: integer
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Archivo Excel
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  /api/v1/reportes/comparativo-ecoparques/pdf:
+    get:
+      summary: Exportar comparativo a PDF
+      tags: [Reportes, Export]
+      parameters:
+        - in: query
+          name: anio
+          schema:
+            type: integer
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Archivo PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /api/v1/reportes/comparativo-ingresos:
+    get:
+      summary: Comparativo de ingresos (asistencias) por ecoparque
+      tags: [Reportes]
+      parameters:
+        - in: query
+          name: desde
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: hasta
+          schema:
+            type: string
+            format: date
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Datos comparativo ingresos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComparativoResponse'
+
+  /api/v1/reservas:
+    post:
+      summary: Crear nuevas reservas (puede crear varias a la vez)
+      tags: [Reservas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservasCreateRequest'
+      responses:
+        '201':
+          description: Reservas creadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reserva'
+    get:
+      summary: Listar reservas (filtros y paginación)
+      tags: [Reservas]
+      parameters:
+        - in: query
+          name: id_ecoparque
+          schema:
+            type: integer
+        - in: query
+          name: buscar
+          schema:
+            type: string
+        - in: query
+          name: estados
+          schema:
+            type: string
+            description: Valores separados por coma o enviar múltiples estados
+        - in: query
+          name: fecha_inicio
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: fecha_fin
+          schema:
+            type: string
+            format: date
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Resultado paginado de reservas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reserva'
+                  total:
+                    type: integer
+                  per_page:
+                    type: integer
+                  current_page:
+                    type: integer
+
+  /api/v1/reservas/{id}:
+    get:
+      summary: Obtener reserva por ID
+      tags: [Reservas]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Reserva encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reserva'
+
+  /api/v1/reservas/{codigo_unico_reserva}:
+    delete:
+      summary: Cancelar reserva por código único
+      tags: [Reservas]
+      parameters:
+        - in: path
+          name: codigo_unico_reserva
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Reserva cancelada
+
+  /api/v1/reservas/{codigo_unico_reserva}/acceso:
+    post:
+      summary: Registrar acceso (ingreso o salida) usando código único
+      tags: [Reservas]
+      parameters:
+        - in: path
+          name: codigo_unico_reserva
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                tipo:
+                  type: string
+                  enum: [ingreso, salida]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Estado del registro de acceso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  estado:
+                    type: string
+
+  /api/v1/ecoparques:
+    get:
+      summary: Listar ecoparques (paginado)
+      tags: [Ecoparques]
+      parameters:
+        - in: query
+          name: search
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista paginada de ecoparques
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Ecoparque'
+
+  /api/v1/ecoparques/{id}/disponibilidad:
+    get:
+      summary: Disponibilidad por fecha para un ecoparque
+      tags: [Ecoparques]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: fecha
+          schema:
+            type: string
+            format: date
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Disponibilidad por fecha
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadResponse'
+
+  /api/v1/ecoparques/{id}/stats:
+    get:
+      summary: Estadísticas para un ecoparque (series)
+      tags: [Ecoparques]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: granularity
+          schema:
+            type: string
+            enum: [hour, day, month, year]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Series y metadatos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ecoparque:
+                    $ref: '#/components/schemas/Ecoparque'
+                  series:
+                    type: array
+
+  /api/v1/tickets/{codigo}/pdf:
+    get:
+      summary: Generar/descargar PDF de ticket
+      tags: [Tickets]
+      parameters:
+        - in: path
+          name: codigo
+          required: true
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: PDF del ticket
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+
+  /api/v1/reportes/visitantes-comunidad:
+    get:
+      summary: Reporte sociodemográfico de visitantes
+      tags: [Reportes]
+      parameters:
+        - in: query
+          name: ecoparque_id
+          schema:
+            type: integer
+        - in: query
+          name: fecha_inicio
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: fecha_fin
+          schema:
+            type: string
+            format: date
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Estadísticas sociales de visitantes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitantesComunidadResponse'
+
+  /api/v1/catalogos/principales:
+    get:
+      summary: Obtener catálogos principales (tipos identificación, géneros, ocupaciones, países)
+      tags: [Catalogos]
+      responses:
+        '200':
+          description: Catálogos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tipos_identificacion:
+                    type: array
+                    items:
+                      type: object
+                  generos:
+                    type: array
+                    items:
+                      type: object
+
+  /api/v1/disponibilidad:
+    get:
+      summary: Endpoint general de disponibilidad (por ecoparque y fecha)
+      tags: [Disponibilidad]
+      parameters:
+        - in: query
+          name: ecoparque_id
+          schema:
+            type: integer
+        - in: query
+          name: fecha
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Disponibilidad y catálogos auxiliares
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadResponse'
+
+  /api/v1/personas:
+    get:
+      summary: Listar personas
+      tags: [Personas]
+      parameters:
+        - in: query
+          name: buscar
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista paginada de personas
+    post:
+      summary: Registrar persona (single)
+      tags: [Personas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonaCreate'
+      responses:
+        '201':
+          description: Persona creada
+
+  /api/v1/personas/batch:
+    post:
+      summary: Registrar varias personas (batch)
+      tags: [Personas]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/PersonaCreate'
+      responses:
+        '201':
+          description: Personas procesadas
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    OccupancyItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: 'Ecoparque Central'
+        count:
+          type: integer
+          example: 12
+
+    ComparativoResponse:
+      type: object
+      properties:
+        labels:
+          type: array
+          items:
+            type: string
+          example: ['Enero','Febrero','Marzo']
+        datasets:
+          type: array
+          items:
+            type: object
+          example: [{ 'label': 'Ecoparque A', 'data': [10,20,15] }]
+        tabla:
+          type: array
+          items:
+            type: object
+
+    ReservasCreateRequest:
+      type: object
+      required: [id_ecoparque, id_horario, fecha, personas]
+      properties:
+        id_ecoparque:
+          type: integer
+        id_horario:
+          type: integer
+        fecha:
+          type: string
+          format: date
+        personas:
+          type: array
+          items:
+            type: integer
+      example:
+        id_ecoparque: 1
+        id_horario: 2
+        fecha: '2025-09-20'
+        personas: [10,11]
+
+    Reserva:
+      type: object
+      properties:
+        id:
+          type: integer
+        codigo_unico_reserva:
+          type: string
+        id_ecoparque:
+          type: integer
+        id_persona:
+          type: integer
+        fecha:
+          type: string
+          format: date
+      example:
+        id: 123
+        codigo_unico_reserva: 'ABC-123-XYZ'
+        id_ecoparque: 1
+        id_persona: 10
+        fecha: '2025-09-20'
+
+    Ecoparque:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+
+    DisponibilidadResponse:
+      type: object
+      properties:
+        ecoparque:
+          $ref: '#/components/schemas/Ecoparque'
+        fecha:
+          type: string
+        cupo_diario:
+          type: integer
+        horarios:
+          type: array
+          items:
+            type: object
+            properties:
+              horario_id:
+                type: integer
+              horario:
+                type: string
+              aforo_total:
+                type: integer
+              reservas_totales:
+                type: integer
+              cupos_disponibles:
+                type: integer
+
+    VisitantesComunidadResponse:
+      type: object
+      properties:
+        visitantes_unicos:
+          type: integer
+        visitantes_recurrentes:
+          type: integer
+        distribucion_genero:
+          type: object
+        distribucion_edad:
+          type: object
+        distribucion_ocupacion:
+          type: object
+        procedencia:
+          type: object
+
+    PersonaCreate:
+      type: object
+      required: [nombre, tipo_identificacion_id, numero_identificacion, numero_contacto]
+      properties:
+        nombre:
+          type: string
+        tipo_identificacion_id:
+          type: integer
+        numero_identificacion:
+          type: string
+        email:
+          type: string
+        numero_contacto:
+          type: string
+      example:
+        nombre: 'Juan Perez'
+        tipo_identificacion_id: 1
+        numero_identificacion: '12345678'
+        email: 'juan@example.com'
+        numero_contacto: '3001234567'
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: integer
+      example:
+        message: 'No autorizado'
+        code: 401
+

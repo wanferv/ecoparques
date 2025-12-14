@@ -1,0 +1,356 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API Ecoparques Cali - Sistema de Reservas",
+    "description": "API RESTful para la gestión de reservas en ecoparques de Santiago de Cali. Sistema completo de administración de usuarios, roles, permisos, ecoparques, horarios, reservas, pagos y auditoría.",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Soporte Técnico Ecoparques",
+      "email": "soporte@ecoparquescali.gov.co"
+    },
+    "license": {
+      "name": "Proprietary",
+      "url": "https://ecoparquescali.gov.co/license"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost/api/v1",
+      "description": "Servidor de Desarrollo Local"
+    },
+    {
+      "url": "https://api.ecoparquescali.gov.co/api/v1",
+      "description": "Servidor de Producción"
+    }
+  ],
+  "tags": [
+    {"name": "Autenticación", "description": "Endpoints para login, logout y gestión de tokens"},
+    {"name": "Usuarios", "description": "Gestión de usuarios del sistema"},
+    {"name": "Roles y Permisos", "description": "Control de acceso basado en roles (RBAC)"},
+    {"name": "Ecoparques", "description": "Gestión de ecoparques y sus configuraciones"},
+    {"name": "Reservas", "description": "Creación, consulta y gestión de reservas"},
+    {"name": "Horarios", "description": "Gestión de horarios de ingreso por ecoparque"},
+    {"name": "Personas", "description": "Registro y consulta de personas visitantes"},
+    {"name": "Reportes", "description": "Generación de reportes y estadísticas"},
+    {"name": "Auditoría", "description": "Logs de auditoría y trazabilidad"},
+    {"name": "OpenData", "description": "Datos abiertos públicos sin autenticación"}
+  ],
+  "components": {
+    "securitySchemes": {
+      "sanctum": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Autenticación mediante Laravel Sanctum. Incluir token en header: Authorization: Bearer {token}"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "example": 1},
+          "name": {"type": "string", "example": "Juan Pérez"},
+          "email": {"type": "string", "format": "email", "example": "juan@example.com"},
+          "estado": {"type": "string", "example": "activo"},
+          "avatar": {"type": "string", "nullable": true, "example": "avatars/user1.jpg"},
+          "created_at": {"type": "string", "format": "date-time"},
+          "updated_at": {"type": "string", "format": "date-time"},
+          "roles": {"type": "array", "items": {"type": "string"}, "example": ["admin", "editor"]},
+          "permissions": {"type": "array", "items": {"type": "string"}, "example": ["users.view", "users.create"]}
+        }
+      },
+      "Ecoparque": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "integer", "example": 1},
+          "name": {"type": "string", "example": "Ecoparque Bataclán"},
+          "slug": {"type": "string", "example": "bataclan"},
+          "descripcion": {"type": "string"},
+          "direccion": {"type": "string", "example": "Cra 2 Oeste #8-25"},
+          "telefono": {"type": "string", "example": "3161234567"},
+          "email_contacto": {"type": "string", "format": "email"},
+          "cupos": {
+            "type": "object",
+            "properties": {
+              "diario": {"type": "integer", "example": 500},
+              "por_franja": {"type": "integer", "example": 50}
+            }
+          },
+          "habilita_pagos": {"type": "boolean", "example": false},
+          "activo": {"type": "boolean", "example": true},
+          "latitude": {"type": "number", "format": "float", "example": 3.421},
+          "longitude": {"type": "number", "format": "float", "example": -76.522},
+          "links": {
+            "type": "object",
+            "description": "HATEOAS - Enlaces hipermedia para navegación",
+            "properties": {
+              "self": {"type": "string", "example": "/api/v1/ecoparques/1"},
+              "horarios": {"type": "string", "example": "/api/v1/ecoparques/1/horarios"},
+              "reservas": {"type": "string", "example": "/api/v1/ecoparques/reservas?ecoparque_id=1"},
+              "disponibilidad": {"type": "string", "example": "/api/v1/opendata/horarios-aforo-disponibles?ecoparque_id=1"}
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string", "example": "Error al procesar la solicitud"},
+          "errors": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "string"}}}
+        }
+      },
+      "RateLimitError": {
+        "type": "object",
+        "properties": {
+          "message": {"type": "string", "example": "Demasiadas solicitudes. Por favor intente nuevamente en unos momentos."},
+          "retry_after": {"type": "integer", "example": 60}
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "No autenticado - Token inválido o expirado",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"}
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "No autorizado - Permisos insuficientes",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"}
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Recurso no encontrado",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"}
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Error de validación de datos",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/Error"}
+          }
+        }
+      },
+      "RateLimitExceeded": {
+        "description": "Límite de solicitudes excedido",
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/RateLimitError"}
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/users": {
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Listar usuarios",
+        "description": "Obtiene lista paginada de usuarios con sus roles y permisos. Rate limit: 120 req/min (autenticado)",
+        "security": [{"sanctum": []}],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Término de búsqueda (nombre o email)",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número de página",
+            "required": false,
+            "schema": {"type": "integer", "default": 1}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de usuarios obtenida exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {"type": "array", "items": {"$ref": "#/components/schemas/User"}},
+                    "links": {"type": "object"},
+                    "meta": {"type": "object"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "403": {"$ref": "#/components/responses/Forbidden"},
+          "429": {"$ref": "#/components/responses/RateLimitExceeded"}
+        }
+      }
+    },
+    "/ecoparques": {
+      "get": {
+        "tags": ["Ecoparques"],
+        "summary": "Listar ecoparques",
+        "description": "Obtiene lista de ecoparques con soporte HATEOAS. Rate limit: 120 req/min (autenticado)",
+        "security": [{"sanctum": []}],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Término de búsqueda",
+            "required": false,
+            "schema": {"type": "string"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de ecoparques con enlaces HATEOAS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {"type": "array", "items": {"$ref": "#/components/schemas/Ecoparque"}}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/RateLimitExceeded"}
+        }
+      }
+    },
+    "/perfil": {
+      "get": {
+        "tags": ["Autenticación"],
+        "summary": "Obtener perfil del usuario autenticado",
+        "description": "Devuelve información del usuario actual. Rate limit: 120 req/min",
+        "security": [{"sanctum": []}],
+        "responses": {
+          "200": {
+            "description": "Perfil del usuario",
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/User"}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/RateLimitExceeded"}
+        }
+      },
+      "put": {
+        "tags": ["Autenticación"],
+        "summary": "Actualizar perfil",
+        "description": "Actualiza datos del perfil del usuario. Rate limit: 120 req/min",
+        "security": [{"sanctum": []}],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {"type": "string", "example": "Juan Pérez"},
+                  "email": {"type": "string", "format": "email", "example": "juan@example.com"}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil actualizado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {"type": "boolean", "example": true},
+                    "message": {"type": "string", "example": "Perfil actualizado"},
+                    "user": {"$ref": "#/components/schemas/User"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "422": {"$ref": "#/components/responses/ValidationError"},
+          "429": {"$ref": "#/components/responses/RateLimitExceeded"}
+        }
+      }
+    },
+    "/auditoria": {
+      "get": {
+        "tags": ["Auditoría"],
+        "summary": "Listar logs de auditoría",
+        "description": "Obtiene logs de auditoría con filtros. Rate limit: 120 req/min",
+        "security": [{"sanctum": []}],
+        "parameters": [
+          {
+            "name": "service",
+            "in": "query",
+            "description": "Filtrar por servicio",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "description": "Filtrar por operación",
+            "required": false,
+            "schema": {"type": "string"}
+          },
+          {
+            "name": "user_id",
+            "in": "query",
+            "description": "Filtrar por ID de usuario",
+            "required": false,
+            "schema": {"type": "integer"}
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "description": "Fecha desde (YYYY-MM-DD)",
+            "required": false,
+            "schema": {"type": "string", "format": "date"}
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "description": "Fecha hasta (YYYY-MM-DD)",
+            "required": false,
+            "schema": {"type": "string", "format": "date"}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de logs de auditoría",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {"type": "array", "items": {"type": "object"}},
+                    "meta": {"type": "object"}
+                  }
+                }
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthorized"},
+          "429": {"$ref": "#/components/responses/RateLimitExceeded"}
+        }
+      }
+    }
+  }
+}

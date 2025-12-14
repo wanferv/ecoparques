@@ -1,0 +1,749 @@
+openapi: 3.0.3
+info:
+  title: Ecoparques API (Documentación Completa)
+  version: '1.0.0'
+  description: |
+    Documentación completa de APIs privadas y públicas del sistema Ecoparques.
+    Incluye todos los endpoints con ejemplos de request/response y manejo de errores.
+
+servers:
+  - url: http://localhost
+    description: Servidor local de desarrollo
+
+tags:
+  - name: Reservas
+    description: Endpoints de gestión de reservas y accesos
+  - name: Reportes
+    description: APIs de reportes y estadísticas
+  - name: Ecoparques
+    description: Gestión de ecoparques y configuración
+  - name: Personas
+    description: Gestión de personas y visitantes
+  - name: Aforo
+    description: Control de aforo y disponibilidad
+  - name: Tickets
+    description: Generación y validación de tickets
+  - name: Catálogos
+    description: APIs de datos maestros y catálogos
+
+paths:
+  /api/v1/reservas:
+    post:
+      summary: Crear nuevas reservas
+      description: Crea una o más reservas para personas específicas en un ecoparque y horario.
+      tags: [Reservas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservasCreateRequest'
+            examples:
+              simple:
+                summary: Reserva simple (una persona)
+                value:
+                  id_ecoparque: 1
+                  id_horario: 2
+                  fecha: '2025-09-20'
+                  personas: [10]
+              multiple:
+                summary: Reserva múltiple (familia)
+                value:
+                  id_ecoparque: 1
+                  id_horario: 2
+                  fecha: '2025-09-20'
+                  personas: [10, 11, 12]
+      responses:
+        '201':
+          description: Reservas creadas exitosamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Reserva'
+              examples:
+                ok:
+                  value:
+                    - id: 123
+                      codigo_unico_reserva: 'ABC-123-XYZ'
+                      id_ecoparque: 1
+                      id_persona: 10
+                      fecha: '2025-09-20'
+                      estado: 1
+                      hora_ingreso: null
+                      hora_salida: null
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      summary: Listar reservas
+      description: Obtiene lista paginada de reservas con filtros
+      tags: [Reservas]
+      parameters:
+        - name: id_ecoparque
+          in: query
+          schema:
+            type: integer
+        - name: buscar
+          in: query
+          schema:
+            type: string
+          description: Búsqueda por código o datos de persona
+        - name: estados
+          in: query
+          schema:
+            type: array
+            items:
+              type: integer
+          style: form
+          explode: true
+        - name: fecha_inicio
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: fecha_fin
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: Lista paginada de reservas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reserva'
+                  total:
+                    type: integer
+                  per_page:
+                    type: integer
+                  current_page:
+                    type: integer
+
+  /api/v1/ecoparques/reservas/confirmar_grupo:
+    post:
+      summary: Confirmar grupo de reservas
+      description: Actualiza el estado de un lote de reservas (por ejemplo marcar ingreso) y, si aplica, registra la hora de ingreso.
+      tags: [Reservas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservas]
+              properties:
+                reservas:
+                  type: array
+                  items:
+                    type: integer
+                nuevo_estado:
+                  type: integer
+                  description: Estado a asignar (opcional). Por defecto 3 = ingresado.
+            examples:
+              sample:
+                value:
+                  reservas: [101, 102, 103]
+                  nuevo_estado: 3
+      responses:
+        '200':
+          description: Reservas actualizadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/ecoparques/reservas/registrar_salida:
+    post:
+      summary: Registrar salida grupal
+      description: Actualiza el estado de un lote de reservas para registrar la salida y la hora de salida.
+      tags: [Reservas]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reservas]
+              properties:
+                reservas:
+                  type: array
+                  items:
+                    type: integer
+                nuevo_estado:
+                  type: integer
+                  description: Estado a asignar (opcional). Por defecto 4 = salida.
+            examples:
+              sample:
+                value:
+                  reservas: [101, 102]
+                  nuevo_estado: 4
+      responses:
+        '200':
+          description: Reservas actualizadas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/ecoparques/reservas/reporte/excel:
+    get:
+      summary: Exportar reservas a Excel
+      description: Genera un archivo Excel con las reservas filtradas por los parámetros proporcionados.
+      tags: [Reservas, Reportes]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: buscar
+          in: query
+          schema:
+            type: string
+          description: Búsqueda libre (código, persona, código de grupo)
+        - name: id_ecoparque
+          in: query
+          schema:
+            type: integer
+        - name: estados
+          in: query
+          schema:
+            type: array
+            items:
+              type: integer
+          style: form
+          explode: true
+        - name: fecha_inicio
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: fecha_fin
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: horario
+          in: query
+          schema:
+            type: integer
+        - name: codigo_grupo_reserva
+          in: query
+          schema:
+            type: string
+          description: Filtrar por código de grupo de reserva
+      responses:
+        '200':
+          description: Archivo Excel descargable
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/v1/reservas/{codigo}/acceso:
+    post:
+      summary: Registrar ingreso/salida
+      description: Registra el ingreso o salida de una persona usando el código de reserva
+      tags: [Reservas]
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo]
+              properties:
+                tipo:
+                  type: string
+                  enum: [ingreso, salida]
+            examples:
+              ingreso:
+                value:
+                  tipo: "ingreso"
+              salida:
+                value:
+                  tipo: "salida"
+      responses:
+        '200':
+          description: Acceso registrado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  estado:
+                    type: string
+              examples:
+                ingreso_ok:
+                  value:
+                    message: "Ingreso registrado con éxito para: Juan Pérez"
+                    estado: "ingreso"
+        '404':
+          description: Ticket no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                not_found:
+                  value:
+                    message: "Ticket no encontrado."
+                    code: 404
+        '422':
+          description: Error de validación (ej. ticket ya usado)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid:
+                  value:
+                    message: "El ticket ya ha sido usado."
+                    code: 422
+
+  /api/v1/reportes/ocupacion-actual:
+    get:
+      summary: Obtener ocupación actual por ecoparque
+      description: Retorna el conteo de personas actualmente dentro de cada ecoparque
+      tags: [Reportes, Aforo]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de ocupaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OcupacionItem'
+              examples:
+                sample:
+                  value:
+                    - id: 1
+                      name: "Ecoparque Central"
+                      count: 45
+                    - id: 2
+                      name: "Ecoparque Norte"
+                      count: 12
+
+  /api/v1/reportes/visitantes-comunidad:
+    get:
+      summary: Reporte sociodemográfico
+      description: Estadísticas de visitantes por género, edad, ocupación y procedencia
+      tags: [Reportes]
+      parameters:
+        - name: ecoparque_id
+          in: query
+          schema:
+            type: integer
+        - name: fecha_inicio
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: fecha_fin
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Estadísticas demográficas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReporteVisitantes'
+              examples:
+                sample:
+                  value:
+                    visitantes_unicos: 1250
+                    visitantes_recurrentes: 320
+                    distribucion_genero:
+                      Masculino: 600
+                      Femenino: 650
+                    distribucion_edad:
+                      "0-12": 200
+                      "13-18": 150
+                      "19-30": 400
+                      "31-50": 350
+                      "51+": 150
+
+  /api/v1/ecoparques/{id}/disponibilidad:
+    get:
+      summary: Obtener disponibilidad por fecha
+      description: Retorna cupos disponibles por horario para una fecha específica
+      tags: [Ecoparques, Aforo]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: fecha
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Disponibilidad por horarios
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisponibilidadResponse'
+              examples:
+                sample:
+                  value:
+                    ecoparque:
+                      id: 1
+                      name: "Ecoparque Central"
+                    fecha: "2025-09-20"
+                    cupo_diario: 500
+                    horarios:
+                      - horario_id: 1
+                        horario: "08:00"
+                        aforo_total: 100
+                        reservas_totales: 45
+                        cupos_disponibles: 55
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: "Sanctum/PersonalAccessToken"
+      description: |
+        Personal access token generated by Laravel Sanctum. The token is returned
+        in the login response as `token` and must be sent in subsequent requests
+        using the `Authorization: Bearer <token>` header. This is a plain-text
+        personal token (not a structured JWT). If your client needs cookie-based
+        auth for SPAs, use Laravel Sanctum's SPA flow (cookies + CSRF).
+
+  schemas:
+    ReservasCreateRequest:
+      type: object
+      required: [id_ecoparque, id_horario, fecha, personas]
+      properties:
+        id_ecoparque:
+          type: integer
+          example: 1
+        id_horario:
+          type: integer
+          example: 2
+        fecha:
+          type: string
+          format: date
+          example: '2025-09-20'
+        personas:
+          type: array
+          items:
+            type: integer
+          description: Array de IDs de personas
+          example: [10, 11]
+
+    Reserva:
+      type: object
+      properties:
+        id:
+          type: integer
+        codigo_unico_reserva:
+          type: string
+        id_ecoparque:
+          type: integer
+        id_persona:
+          type: integer
+        fecha:
+          type: string
+          format: date
+        id_estado_reserva:
+          type: integer
+        hora_ingreso:
+          type: string
+          format: date-time
+          nullable: true
+        hora_salida:
+          type: string
+          format: date-time
+          nullable: true
+        ecoparque:
+          $ref: '#/components/schemas/Ecoparque'
+        persona:
+          $ref: '#/components/schemas/Persona'
+
+    OcupacionItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID del ecoparque
+
+  /api/login:
+    post:
+      summary: Login de usuario (obtener token)
+      description: Autentica al usuario con email y password. Devuelve un token de acceso (Sanctum) para usar en Authorization: Bearer.
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+            examples:
+              sample:
+                value:
+                  email: 'admin@local.test'
+                  password: 'secret'
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/Persona'
+                  token:
+                    type: string
+                  roles:
+                    type: array
+                    items:
+                      type: string
+                  permisos:
+                    type: array
+                    items:
+                      type: string
+              examples:
+                ok:
+                  value:
+                    message: 'Login exitoso'
+                    user:
+                      id: 1
+                      nombre: 'Admin'
+                    token: 'PERSONAL_ACCESS_TOKEN_EXAMPLE'
+                    roles: ['admin']
+                    permisos: ['reservas.create']
+        '401':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/logout:
+    post:
+      summary: Logout / revocar token actual
+      description: Revoca el token actual enviado en Authorization header. Requiere autenticación.
+      tags: [Auth]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+              examples:
+                ok:
+                  value:
+                    message: 'Cierre de sesión exitoso.'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        name:
+          type: string
+          description: Nombre del ecoparque
+        count:
+          type: integer
+          description: Cantidad de personas actualmente dentro
+
+    DisponibilidadResponse:
+      type: object
+      properties:
+        ecoparque:
+          $ref: '#/components/schemas/Ecoparque'
+        fecha:
+          type: string
+          format: date
+        cupo_diario:
+          type: integer
+        horarios:
+          type: array
+          items:
+            type: object
+            properties:
+              horario_id:
+                type: integer
+              horario:
+                type: string
+              aforo_total:
+                type: integer
+              reservas_totales:
+                type: integer
+              cupos_disponibles:
+                type: integer
+
+    ReporteVisitantes:
+      type: object
+      properties:
+        visitantes_unicos:
+          type: integer
+        visitantes_recurrentes:
+          type: integer
+        distribucion_genero:
+          type: object
+          additionalProperties:
+            type: integer
+        distribucion_edad:
+          type: object
+          additionalProperties:
+            type: integer
+        distribucion_ocupacion:
+          type: object
+          additionalProperties:
+            type: integer
+        procedencia:
+          type: object
+          additionalProperties:
+            type: integer
+
+    Ecoparque:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        cupo_diario:
+          type: integer
+        imagen_portada:
+          type: string
+          nullable: true
+        habilita_pagos:
+          type: boolean
+
+    Persona:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        tipo_identificacion_id:
+          type: integer
+        numero_identificacion:
+          type: string
+        email:
+          type: string
+          nullable: true
+        numero_contacto:
+          type: string
+        fecha_nacimiento:
+          type: string
+          format: date
+        genero_id:
+          type: integer
+        ocupacion_id:
+          type: integer
+        pais_residencia_id:
+          type: integer
+        id_ciudad_reside:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: integer
+
+  responses:
+    ValidationError:
+      description: Error de validación
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+              errors:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+          examples:
+            invalid_reserva:
+              value:
+                message: "Los datos proporcionados no son válidos."
+                errors:
+                  fecha: ["La fecha es requerida y debe ser posterior a hoy."]
+                  id_horario: ["El horario seleccionado no existe."]
+
+    Unauthorized:
+      description: No autorizado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unauthorized:
+              value:
+                message: "No autorizado"
+                code: 401

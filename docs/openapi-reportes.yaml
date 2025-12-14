@@ -1,0 +1,111 @@
+openapi: 3.0.3
+info:
+  title: API Reportes de Gestión y Planeación Ecoparques
+  version: 1.0.0
+  description: |
+    Endpoints RESTful para reportes de gestión, planeación y exportación (Excel/PDF) bajo arquitectura SOA.
+servers:
+  - url: /api/v1/reportes
+paths:
+  /historico-ocupacion:
+    get:
+      summary: Histórico de ocupación (series de tiempo)
+      parameters:
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Lista de ocupación mes a mes
+  /comparativo-ecoparques:
+    get:
+      summary: Comparativo entre ecoparques (ranking)
+      parameters:
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Ranking de asistencia por ecoparque
+  /proyeccion-demanda:
+    get:
+      summary: Proyecciones de demanda
+      parameters:
+        - in: query
+          name: meses
+          schema: { type: integer, default: 6 }
+      responses:
+        '200':
+          description: Proyección de demanda por mes
+  /adopcion-digital:
+    get:
+      summary: Adopción digital (% online vs presencial)
+      parameters:
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Porcentaje de reservas online y presenciales
+  /accesibilidad:
+    get:
+      summary: Accesibilidad e inclusión (reservas con discapacidad)
+      parameters:
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Total de reservas con apoyo a discapacidad
+  /export/excel/{tipo}:
+    get:
+      summary: Exportar reporte a Excel
+      parameters:
+        - in: path
+          name: tipo
+          required: true
+          schema: { type: string, enum: [historico, comparativo, proyeccion, adopcion, accesibilidad] }
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+        - in: query
+          name: meses
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Archivo Excel generado
+  /export/pdf/{tipo}:
+    get:
+      summary: Exportar reporte a PDF
+      parameters:
+        - in: path
+          name: tipo
+          required: true
+          schema: { type: string, enum: [historico, comparativo, proyeccion, adopcion, accesibilidad] }
+        - in: query
+          name: desde
+          schema: { type: string, format: date }
+        - in: query
+          name: hasta
+          schema: { type: string, format: date }
+        - in: query
+          name: meses
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Archivo PDF generado

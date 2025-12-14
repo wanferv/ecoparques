@@ -1,0 +1,32 @@
+CREATE TRIGGER `recalcular_aforo_insert` AFTER INSERT ON `eco_horarios_ingreso`
+ FOR EACH ROW BEGIN
+    -- Obtener el cupo diario del ecoparque al que se añadió el nuevo horario
+    SET @cupo_diario = (SELECT cupo_diario FROM eco_ecoparques WHERE id = NEW.id_ecoparque);
+    
+    -- Contar el nuevo número total de horarios para ese ecoparque
+    SET @total_horarios = (SELECT COUNT(*) FROM eco_horarios_ingreso WHERE id_ecoparque = NEW.id_ecoparque);
+
+    -- Si hay horarios, recalcula y actualiza el aforo de todos ellos
+    IF @total_horarios > 0 THEN
+        UPDATE eco_horarios_ingreso
+        SET aforo = FLOOR(@cupo_diario / @total_horarios)
+        WHERE id_ecoparque = NEW.id_ecoparque;
+    END IF;
+END
+
+
+CREATE TRIGGER `recalcular_aforo_update` AFTER UPDATE ON `eco_ecoparques`
+ FOR EACH ROW BEGIN
+    -- Solo ejecuta si el cupo diario ha cambiado
+    IF NEW.cupo_diario <> OLD.cupo_diario THEN
+        -- Contar el número de horarios para el ecoparque actualizado
+        SET @total_horarios = (SELECT COUNT(*) FROM eco_horarios_ingreso WHERE id_ecoparque = NEW.id);
+        
+        -- Si hay horarios, recalcula y actualiza el aforo
+        IF @total_horarios > 0 THEN
+            UPDATE eco_horarios_ingreso
+            SET aforo = FLOOR(NEW.cupo_diario / @total_horarios)
+            WHERE id_ecoparque = NEW.id;
+        END IF;
+    END IF;
+END

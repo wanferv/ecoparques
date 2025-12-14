@@ -1,0 +1,18 @@
+.sidebar-tailwind {
+    background-color: #1f2937 !important; /* gray-800 */
+    color: #ffffff;
+}
+
+.sidebar-tailwind .nav-sidebar > .nav-item > .nav-link.active {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Asegura que el sidebar esté debajo del navbar */
+.main-sidebar {
+    margin-top: 56px; /* altura estándar del navbar */
+}
+
+/* Ajusta el contenido principal */
+.content-wrapper {
+    padding-top: 56px;
+}

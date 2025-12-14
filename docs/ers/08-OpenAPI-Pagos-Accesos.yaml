@@ -1,0 +1,94 @@
+openapi: 3.0.3
+info:
+  title: Ecoparques – Flujos de Pagos y Accesos (fragmentos)
+  version: '1.0.0'
+servers:
+  - url: http://localhost
+    description: Dev local
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+paths:
+  /api/payments/auth:
+    post:
+      summary: Autenticar contra pasarela (TuCompra)
+      tags: [Pagos]
+      responses:
+        '200':
+          description: Respuesta TuCompra
+  /api/payments/init:
+    post:
+      summary: Iniciar pago (crear referencia local)
+      tags: [Pagos]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: number, format: float }
+                currency: { type: string, example: COP }
+                descripcion: { type: string }
+      responses:
+        '201':
+          description: Pago creado
+  /api/payments/confirm:
+    post:
+      summary: Confirmar pago contra pasarela
+      tags: [Pagos]
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference]
+              properties:
+                reference: { type: string }
+                tx_id: { type: string }
+      responses:
+        '200':
+          description: Confirmación procesada
+  /api/payments/{reference}:
+    get:
+      summary: Consultar estado de pago local
+      tags: [Pagos]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Detalle del pago
+  /api/v1/reservas/{codigo}/acceso:
+    post:
+      summary: Registrar ingreso/salida por código/QR
+      tags: [Accesos]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accion:
+                  type: string
+                  enum: [ingreso, salida]
+      responses:
+        '200':
+          description: Acceso registrado
